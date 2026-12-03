@@ -257,7 +257,7 @@ Existing setups don't see the guide and keep their settings.
 
 ## In-game control panel (`/tundy`)
 Three looks in Settings → Look → Theme, switchable any time: **Pastel purple** (the default: dark plum, lavender, mint
-and pink), **Minimal** (near-black and greys, text-only tabs with a line under the open one, outlined buttons, colour only
+and pink), **Minimal** (near-black and greys, text-only tabs with a line under the open one, outlined buttons, numbers that turn dark where a white bar or slider handle covers them, colour only
 on small status dots), or **Dalamud's own look**. The mini player and the welcome guide follow the same choice.
 - **Problems banner**: shows only when something's wrong, with a button that fixes it or opens where to fix it: TellTunes
   or SoundyQ also on (SoundyQ also counts when it holds the music mod's song slot, which beats Tundy's even with
@@ -265,7 +265,7 @@ on small status dots), or **Dalamud's own look**. The mini player and the welcom
   or the last song didn't play for others.
 - **Top**: pills for accepting/paused requests, who can request, how songs are shared, and requests to approve. Click one to open its settings.
 - **Now playing**: the song's cover (its YouTube thumbnail, can be turned off in Settings → Look) and name, who sent it, a seek bar, skip and stop; requests waiting for your approval, with song lengths; the next 3 songs with their lengths and how much music is queued; and a box to paste a link yourself.
-- **Queue**: play now, move up/down, remove, shuffle, clear (hold Ctrl), plus **History** (play again, re-queue, copy the link) and the **Requests log** (every request tell and what happened to it) as sections you can open.
+- **Queue**: play now, move up/down, remove, shuffle, clear (hold Ctrl), plus **History** (the last 500 songs this session: play again, re-queue, copy the link) and the **Requests log** (every request tell and what happened to it) as sections you can open.
 - **People**: request and shuffle commands, who can request, and per-player settings.
 - **Sharing**: setup in steps (Penumbra and Lightless, sharing on, the music mod or emote, then **Test now**, which does
   the emote once and checks the game loads Tundy's sound for your character), then sections for how it plays, starting

@@ -2,6 +2,11 @@
 
 The newest version's notes show in Dalamud's plugin list when you update.
 
+## 0.6.9
+- History now keeps the last 500 songs (was 100), and only draws the rows you can see, so it stays quick.
+- Minimal look: the time on the Now playing bar and the numbers on sliders turn dark where the white bar or handle sits
+  under them, so you can always read them (before, white on white hid them).
+
 ## 0.6.8
 - Fixed: while sitting in a music mod's soundbar pose (like the Mega Music Mod's "Soundbar Laydown"), a song started
   right after downloading instead of waiting for your pairs, and Tundy then warned that "its sound never loaded".

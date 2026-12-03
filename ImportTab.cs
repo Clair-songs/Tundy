@@ -70,7 +70,7 @@ public sealed class ImportTab
 
         ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
         var loud = cfg.ImportVolume;
-        if (ImGui.SliderFloat("Loudness", ref loud, 1f, 5f, "%.1f")) { cfg.ImportVolume = loud; changed = true; }
+        if (Ui.SliderFloat("Loudness", ref loud, 1f, 5f, "%.1f", v => v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))) { cfg.ImportVolume = loud; changed = true; }
         Ui.Help("1.0 = the song as it is. Higher makes it louder; a limiter keeps it from distorting.");
         ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
         var eq = Math.Clamp(cfg.ImportEqPreset, 0, AudioPresets.Names.Length - 1);

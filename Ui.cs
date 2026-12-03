@@ -19,6 +19,94 @@ public static class Ui
         return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
     }
 
+    // ------------------------------------------------------------------ Minimal: readable values on light fills
+    // Minimal's bar fill and slider handle are almost white, like its text. These draw the part of the text that
+    // sits on them dark instead, so the value stays readable. The other looks draw as ImGui always does.
+
+    /// <summary>Where ImGui puts text centred in a box.</summary>
+    private static Vector2 Centered(Vector2 min, Vector2 max, string text)
+    {
+        var size = ImGui.CalcTextSize(text);
+        return new Vector2(Math.Max(min.X, min.X + (max.X - min.X - size.X) * 0.5f),
+                           Math.Max(min.Y, min.Y + (max.Y - min.Y - size.Y) * 0.5f));
+    }
+
+    /// <summary>A progress bar with its text centred; in Minimal the text is dark over the filled part.</summary>
+    public static void TimeBar(float fraction, Vector2 size, string label)
+    {
+        if (!Theme.IsMinimal || label.Length == 0)
+        {
+            ImGui.ProgressBar(fraction, size, label);
+            return;
+        }
+
+        ImGui.ProgressBar(fraction, size, "");
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var border = ImGui.GetStyle().FrameBorderSize;
+        var fillTo = min.X + border + (max.X - min.X - border * 2) * Math.Clamp(fraction, 0f, 1f);
+        var pos = Centered(min, max, label);
+        var dl = ImGui.GetWindowDrawList();
+        dl.PushClipRect(new Vector2(fillTo, min.Y), max, true);
+        dl.AddText(pos, ImGui.GetColorU32(ImGuiCol.Text), label);
+        dl.PopClipRect();
+        dl.PushClipRect(min, new Vector2(fillTo, max.Y), true);
+        dl.AddText(pos, ImGui.GetColorU32(Theme.InkDark), label);
+        dl.PopClipRect();
+    }
+
+    /// <summary>ImGui.SliderInt; in Minimal its number is dark where the handle covers it.</summary>
+    public static bool SliderInt(string label, ref int v, int min, int max)
+    {
+        var frameMin = ImGui.GetCursorScreenPos();
+        var width = ImGui.CalcItemWidth();
+        var changed = ImGui.SliderInt(label, ref v, min, max);
+        var t = max > min ? (float)(Math.Clamp(v, min, max) - min) / (max - min) : 0f;
+        DarkUnderGrab(frameMin, width, v.ToString(System.Globalization.CultureInfo.InvariantCulture), t, max - min);
+        return changed;
+    }
+
+    /// <summary>ImGui.SliderFloat; in Minimal its text is dark where the handle covers it.</summary>
+    public static bool SliderFloat(string label, ref float v, float min, float max, string format, Func<float, string> shown)
+    {
+        var frameMin = ImGui.GetCursorScreenPos();
+        var width = ImGui.CalcItemWidth();
+        var changed = ImGui.SliderFloat(label, ref v, min, max, format);
+        var t = max > min ? (Math.Clamp(v, min, max) - min) / (max - min) : 0f;
+        DarkUnderGrab(frameMin, width, shown(v), t, -1);
+        return changed;
+    }
+
+    /// <summary>
+    /// Redraws a slider's handle (same spot and size as ImGui's) with the text on it in dark. range is max - min
+    /// for whole-number sliders, whose handle grows with fewer steps, and -1 for decimal ones.
+    /// </summary>
+    private static void DarkUnderGrab(Vector2 frameMin, float width, string text, float t, int range)
+    {
+        if (!Theme.IsMinimal) return;
+        // Ctrl+click turns the slider into a text box (active with the mouse up): leave that alone.
+        if (ImGui.IsItemActive() && !ImGui.IsMouseDown(ImGuiMouseButton.Left)) return;
+
+        var style = ImGui.GetStyle();
+        const float pad = 2f; // ImGui's own grab padding
+        var frameMax = new Vector2(frameMin.X + width, frameMin.Y + ImGui.GetFrameHeight());
+        var sliderSize = width - pad * 2;
+        if (sliderSize <= 0) return;
+        var grab = range >= 0 ? Math.Max(sliderSize / (range + 1), style.GrabMinSize) : style.GrabMinSize;
+        grab = Math.Min(grab, sliderSize);
+        var centre = frameMin.X + pad + grab * 0.5f + (sliderSize - grab) * Math.Clamp(t, 0f, 1f);
+        var gMin = new Vector2(centre - grab * 0.5f, frameMin.Y + pad);
+        var gMax = new Vector2(centre + grab * 0.5f, frameMax.Y - pad);
+        if (gMax.X <= gMin.X + 1) return;
+
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(gMin, gMax, ImGui.GetColorU32(ImGui.IsItemActive() ? ImGuiCol.SliderGrabActive : ImGuiCol.SliderGrab),
+            style.GrabRounding);
+        dl.PushClipRect(gMin, gMax, true);
+        dl.AddText(Centered(frameMin, frameMax, text), ImGui.GetColorU32(Theme.InkDark), text);
+        dl.PopClipRect();
+    }
+
     public static string Ago(DateTime when)
     {
         var d = DateTime.Now - when;
@@ -335,7 +423,8 @@ public sealed class PlayerControls
         var pos = seeking ? seekValue : (float)player.Position.TotalSeconds;
         ImGui.SetNextItemWidth(width);
         if (!hasTrack) ImGui.BeginDisabled();
-        if (ImGui.SliderFloat("##seek", ref pos, 0, Math.Max(dur, 1), hasTrack ? $"{Ui.Time(pos)} / {Ui.Time(dur)}" : "--:-- / --:--"))
+        var shown = hasTrack ? $"{Ui.Time(pos)} / {Ui.Time(dur)}" : "--:-- / --:--";
+        if (Ui.SliderFloat("##seek", ref pos, 0, Math.Max(dur, 1), shown, _ => shown))
             seekValue = pos;
         if (!hasTrack) ImGui.EndDisabled();
 

@@ -52,7 +52,7 @@ public sealed record HistoryEntry(string Title, SongRequest Request, DateTime Pl
 /// <summary>Downloads requests in order and plays them one after another.</summary>
 public sealed class MusicPlayer : IDisposable
 {
-    private const int MaxHistory = 100;
+    private const int MaxHistory = 500;
 
     private readonly YtDlp ytDlp;
     private readonly SongSharer sharer;

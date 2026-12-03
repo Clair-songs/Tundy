@@ -587,7 +587,7 @@ public sealed partial class MainWindow : Window
 
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
         var delay = cfg.ShareSyncDelaySeconds;
-        if (ImGui.SliderInt("Wait before starting (seconds)", ref delay, 0, 60)) { cfg.ShareSyncDelaySeconds = delay; changed = true; }
+        if (Ui.SliderInt("Wait before starting (seconds)", ref delay, 0, 60)) { cfg.ShareSyncDelaySeconds = delay; changed = true; }
         Ui.Help("Gives Lightless time to upload the song and your pairs time to download it. "
                 + "Raise it if people say the song plays late or not at all.");
 
@@ -1366,7 +1366,11 @@ public sealed partial class MainWindow : Window
         ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, actionsW);
         ImGui.TableHeadersRow();
 
-        for (var i = 0; i < history.Length; i++)
+        // Up to 500 songs: only the rows in view are drawn.
+        var clipper = ImGui.ImGuiListClipper();
+        clipper.Begin(history.Length);
+        while (clipper.Step())
+        for (var i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
         {
             var h = history[i];
             ImGui.PushID(i);
@@ -1389,6 +1393,8 @@ public sealed partial class MainWindow : Window
                 ImGui.SetClipboardText(h.Request.Url);
             ImGui.PopID();
         }
+        clipper.End();
+        clipper.Destroy();
 
         if (history.Length == 0)
         {
@@ -1671,16 +1677,16 @@ public sealed partial class MainWindow : Window
 
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
         var maxMin = cfg.MaxDurationSeconds / 60;
-        if (ImGui.SliderInt("Max song length (minutes)", ref maxMin, 1, 60)) { cfg.MaxDurationSeconds = maxMin * 60; changed = true; }
+        if (Ui.SliderInt("Max song length (minutes)", ref maxMin, 1, 60)) { cfg.MaxDurationSeconds = maxMin * 60; changed = true; }
 
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
         var maxQ = cfg.MaxQueueLength;
-        if (ImGui.SliderInt("Max queue length", ref maxQ, 1, 100)) { cfg.MaxQueueLength = maxQ; changed = true; }
+        if (Ui.SliderInt("Max queue length", ref maxQ, 1, 100)) { cfg.MaxQueueLength = maxQ; changed = true; }
         Ui.Help("Tell requests are ignored when the queue is this long. Songs you add yourself always go in.");
 
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
         var cd = cfg.PerSenderCooldownSeconds;
-        if (ImGui.SliderInt("Cooldown per person (seconds)", ref cd, 0, 600)) { cfg.PerSenderCooldownSeconds = cd; changed = true; }
+        if (Ui.SliderInt("Cooldown per person (seconds)", ref cd, 0, 600)) { cfg.PerSenderCooldownSeconds = cd; changed = true; }
         Ui.Help("How long one person has to wait between requests. Playlists have their own wait too, under Playlists.");
 
         }
@@ -1713,7 +1719,7 @@ public sealed partial class MainWindow : Window
                 ImGui.Indent();
                 ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
                 var swap = Math.Clamp(cfg.HonorificSwapSeconds, 5, 60);
-                if (ImGui.SliderInt("Switch every (seconds)", ref swap, 5, 60)) { cfg.HonorificSwapSeconds = swap; changed = true; }
+                if (Ui.SliderInt("Switch every (seconds)", ref swap, 5, 60)) { cfg.HonorificSwapSeconds = swap; changed = true; }
                 Ui.Help("You see every switch right away. Honorific passes your title on to other plugins at most once every "
                         + "5 seconds, and Lightless then sends it, so your pairs may see the switches later or skip one. "
                         + "10 seconds or more looks steadier for them.");
@@ -1837,7 +1843,7 @@ public sealed partial class MainWindow : Window
         if (!retry) ImGui.BeginDisabled();
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
         var tries = cfg.RetryAttempts;
-        if (ImGui.SliderInt("Retries per song", ref tries, 1, 5)) { cfg.RetryAttempts = tries; changed = true; }
+        if (Ui.SliderInt("Retries per song", ref tries, 1, 5)) { cfg.RetryAttempts = tries; changed = true; }
         Ui.Help("Waits a few seconds longer before each try. Before the last try Tundy also updates yt-dlp, since YouTube changes often break older versions.");
         if (!retry) ImGui.EndDisabled();
 
@@ -1855,11 +1861,11 @@ public sealed partial class MainWindow : Window
         Ui.Help("Mixes up the playlist's songs before they're queued. With the song limit below, that also means a random selection from the whole playlist.");
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
         var maxPl = cfg.MaxPlaylistSongs;
-        if (ImGui.SliderInt("Max songs per playlist", ref maxPl, 1, 50)) { cfg.MaxPlaylistSongs = maxPl; changed = true; }
+        if (Ui.SliderInt("Max songs per playlist", ref maxPl, 1, 50)) { cfg.MaxPlaylistSongs = maxPl; changed = true; }
         Ui.Help("So one tell can't fill the whole queue.");
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
         var plCd = cfg.PlaylistCooldownSeconds / 60;
-        if (ImGui.SliderInt("Playlist cooldown per person (minutes)", ref plCd, 0, 120)) { cfg.PlaylistCooldownSeconds = plCd * 60; changed = true; }
+        if (Ui.SliderInt("Playlist cooldown per person (minutes)", ref plCd, 0, 120)) { cfg.PlaylistCooldownSeconds = plCd * 60; changed = true; }
         Ui.Help("How long one person has to wait between playlist requests (also with shuffle commands), on top of the "
                 + "cooldown per person under Requests. With replies on, they're told how long is left. Playlists you add "
                 + "yourself or approve don't count.");
@@ -1884,7 +1890,7 @@ public sealed partial class MainWindow : Window
         {
             ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
             var mb = cfg.CacheSizeMb;
-            if (ImGui.SliderInt("Space for saved songs (MB)", ref mb, 100, 5000)) { cfg.CacheSizeMb = mb; changed = true; }
+            if (Ui.SliderInt("Space for saved songs (MB)", ref mb, 100, 5000)) { cfg.CacheSizeMb = mb; changed = true; }
             if (ImGui.IsItemDeactivatedAfterEdit()) plugin.Player.Library.Prune(plugin.Player.Current?.File);
             ImGui.SameLine();
             if (ImGui.SmallButton($"Clear ({plugin.Player.Library.SizeMb:F0} MB)")) plugin.Player.Library.Clear(plugin.Player.Current?.File);

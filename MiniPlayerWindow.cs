@@ -124,7 +124,7 @@ public sealed class MiniPlayerWindow : Window
 
         ImGui.PushStyleColor(ImGuiCol.PlotHistogram, Theme.Bar);
         ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 8f * scale);
-        ImGui.ProgressBar(fraction, new Vector2(width - buttons, ImGui.GetFrameHeight()), label);
+        Ui.TimeBar(fraction, new Vector2(width - buttons, ImGui.GetFrameHeight()), label);
         ImGui.PopStyleVar();
         ImGui.PopStyleColor();
         if (np.Title != null && elapsed == null && ImGui.IsItemHovered())
