@@ -288,13 +288,23 @@ public sealed class SongSharer : IDisposable
     // dance with the new song) instead of the emote.
     private bool redrawAtStart;
 
-    private static unsafe bool InEmoteLoop(IObjectTable objects)
+    private static unsafe FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes ModeOf(IObjectTable objects)
     {
         var me = objects.LocalPlayer;
-        if (me == null) return false;
-        var c = (FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)me.Address;
-        return c->Mode == FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes.EmoteLoop;
+        if (me == null) return FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes.None;
+        return ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)me.Address)->Mode;
     }
+
+    /// <summary>Dancing (or in any other looping emote).</summary>
+    private static bool InEmoteLoop(IObjectTable objects) =>
+        ModeOf(objects) == FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes.EmoteLoop;
+
+    /// <summary>
+    /// Sitting on a chair or the ground, or dozing. Some music mods' sitting poses (like the Mega Music Mod's
+    /// soundbar ones) play the same song slot as the dance, so a redraw while sitting starts the song.
+    /// </summary>
+    private static bool Sitting(IObjectTable objects) =>
+        ModeOf(objects) == FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes.InPositionLoop;
 
     /// <summary>Does the emote for real when the song starts, then checks the game loaded the song.</summary>
     public async Task StartForEveryoneAsync(string scdFile, CancellationToken ct)
@@ -303,13 +313,33 @@ public sealed class SongSharer : IDisposable
         var startedAt = DateTime.Now;
         var useRedraw = redrawAtStart;
         redrawAtStart = false;
-        if (useRedraw && await framework.RunOnFrameworkThread(() => InEmoteLoop(objects)))
+        var (dancing, sitting) = await framework.RunOnFrameworkThread(() => (InEmoteLoop(objects), Sitting(objects)));
+        if (useRedraw && dancing)
         {
             // Still dancing: one redraw restarts the dance, and with it the new song.
             lastEmoteAt = DateTime.Now;
             await framework.RunOnFrameworkThread(() => redraw.Invoke(0, RedrawType.Redraw));
             Plugin.Log.Information("Started the song with a redraw (kept dancing)");
             Status = "Playing for nearby Lightless pairs (kept dancing)";
+        }
+        else if (useRedraw && sitting)
+        {
+            // Sitting: a redraw restarts your sitting pose. If the pose plays the song slot (a music mod's soundbar
+            // sit, for example), that starts the song and you stay seated; if not, do the emote as usual.
+            lastEmoteAt = DateTime.Now;
+            await framework.RunOnFrameworkThread(() => redraw.Invoke(0, RedrawType.Redraw));
+            await WaitForAsync(() => SongLoadedForPlayerSince(emote, startedAt), 3, () => false, ct);
+            if (SongLoadedForPlayerSince(emote, startedAt))
+            {
+                Plugin.Log.Information("Started the song from your sitting pose (it plays the song slot)");
+                Status = "Playing for nearby Lightless pairs (from your sitting pose)";
+            }
+            else
+            {
+                Plugin.Log.Information($"Your sitting pose doesn't play the song; doing {emote.Command}");
+                await PerformEmoteAsync(emote);
+                Status = $"Playing for nearby Lightless pairs ({emote.Command})";
+            }
         }
         else
         {
@@ -562,11 +592,13 @@ public sealed class SongSharer : IDisposable
     /// <summary>Puts the song on the emote (see <see cref="SetEmoteSound"/>) and redraws you so Lightless sends it.</summary>
     public async Task ApplyAsync(string scdFile)
     {
-        // Music mod while you're still dancing from the last song: put the song on without a redraw. A redraw
-        // restarts the dance, which plays whatever is on the song slot, so it's saved for when the song should
-        // start (see StartForEveryoneAsync): no bow, no new emote, the dance just goes on with the new song.
+        // Music mod while you're still dancing from the last song, or sitting: put the song on without a redraw. A
+        // redraw restarts the dance (or a music mod's soundbar sitting pose), which plays whatever is on the song
+        // slot, so it would start the song before your pairs have it. The redraw is saved for when the song should
+        // start (see StartForEveryoneAsync): no bow, no new emote, the dance or pose just goes on with the new song.
         var musicMod = EmoteFor(scdFile).Routes != null;
-        redrawAtStart = musicMod && await framework.RunOnFrameworkThread(() => InEmoteLoop(objects));
+        var (dancing, sitting) = await framework.RunOnFrameworkThread(() => (InEmoteLoop(objects), Sitting(objects)));
+        redrawAtStart = musicMod && (dancing || sitting);
 
         await framework.RunOnFrameworkThread(() =>
         {
@@ -574,7 +606,10 @@ public sealed class SongSharer : IDisposable
             LastGameError = null;
             if (!redrawAtStart) redraw.Invoke(0, RedrawType.Redraw);
         });
-        if (redrawAtStart) Plugin.Log.Information("Still dancing: the next song goes on now and starts with a redraw after the wait");
+        if (redrawAtStart)
+            Plugin.Log.Information(dancing
+                ? "Still dancing: the next song goes on now and starts with a redraw after the wait"
+                : "Sitting: the song goes on now and starts with a redraw after the wait");
         Status = $"Syncing through Lightless ({Emote.Command})...";
     }
 

@@ -2,6 +2,12 @@
 
 The newest version's notes show in Dalamud's plugin list when you update.
 
+## 0.6.8
+- Fixed: while sitting in a music mod's soundbar pose (like the Mega Music Mod's "Soundbar Laydown"), a song started
+  right after downloading instead of waiting for your pairs, and Tundy then warned that "its sound never loaded".
+  Sitting now works like dancing: the song waits the full sync time, then starts from your pose (or with the emote
+  if the pose doesn't play songs).
+
 ## 0.6.7
 - Fixed: a shared song could stay on your dance and play every time you did the emote. When a song finishes, Tundy now
   redraws your character, so Lightless tells your pairs the song is gone (if you're dancing, the dance just restarts).

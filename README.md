@@ -159,7 +159,9 @@ Limits:
   loops only that, so the song plays once and then stays quiet while you keep dancing.
 - If you're still dancing when the next song is ready, the dance keeps going: Tundy puts the song on without a
   redraw, waits the sync time, then does one redraw, which restarts the dance with the new song (no bow, no new
-  emote). If you stopped dancing, the song starts with the emote as usual. When a song ends, is skipped or can't
+  emote). Sitting works the same way: the song waits the full sync time, then a redraw restarts your sitting pose. If
+  the pose plays the song slot (like the Mega Music Mod's soundbar sits), the song starts from it and you stay seated;
+  otherwise Tundy does the emote. If you stopped dancing, the song starts with the emote as usual. When a song ends, is skipped or can't
   start, Tundy puts silence on the song slot and redraws you: that cuts a skipped song off, and the redraw is what
   makes Lightless send your pairs the silence, so the old song never stays on your dance. If you're dancing, you keep
   dancing.

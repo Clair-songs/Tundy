@@ -3,7 +3,7 @@
         "Author":  "Tundy",
         "Name":  "Tundy",
         "InternalName":  "Tundy",
-        "AssemblyVersion":  "0.6.7.0",
+        "AssemblyVersion":  "0.6.8.0",
         "Description":  "When someone sends you a tell with \"!q \u003clink\u003e\", Tundy queues the song automatically. Works with YouTube videos and playlists, and Spotify tracks, playlists and albums (matched to YouTube). Has its own song queue like SoundyQ (approval queue, who can request, per-player permissions) and plays songs for nearby Lightless Sync pairs through the Mega Music Mod. Includes Soundy\u0027s import tools: add YouTube or local songs to any Penumbra mod with loudness and EQ presets, and replace game sounds. Optional: announce songs in chat and tell requesters their place in the queue. Downloads use yt-dlp, which Tundy fetches on first use. Free software under the GNU AGPL-3.0.",
         "Punchline":  "Play songs people send you by /tell: YouTube, Spotify and playlists.",
         "ApplicableVersion":  "any",
@@ -25,11 +25,11 @@
         "IsHide":  false,
         "IsTestingExclusive":  false,
         "DownloadCount":  0,
-        "LastUpdate":  1796308390,
+        "LastUpdate":  1796312332,
         "DownloadLinkInstall":  "https://raw.githubusercontent.com/Clair-songs/Tundy/main/plugins/Tundy/latest.zip",
         "DownloadLinkUpdate":  "https://raw.githubusercontent.com/Clair-songs/Tundy/main/plugins/Tundy/latest.zip",
         "DownloadLinkTesting":  "https://raw.githubusercontent.com/Clair-songs/Tundy/main/plugins/Tundy/latest.zip",
         "IconUrl":  "https://raw.githubusercontent.com/Clair-songs/Tundy/main/images/icon.png",
-        "Changelog":  "- Fixed: a shared song could stay on your dance and play every time you did the emote. When a song finishes, Tundy now redraws your character, so Lightless tells your pairs the song is gone (if you\u0027re dancing, the dance just restarts).\n- Fixed: if Tundy\u0027s player couldn\u0027t start a song, the song was left on your dance (even after restarting the game). Now it\u0027s always taken off again.\n- Sound devices that refuse Tundy\u0027s audio format (some drivers, Bluetooth headsets, USB or surround setups) now get standard 16-bit audio instead of an error. You won\u0027t hear a difference."
+        "Changelog":  "- Fixed: while sitting in a music mod\u0027s soundbar pose (like the Mega Music Mod\u0027s \"Soundbar Laydown\"), a song started right after downloading instead of waiting for your pairs, and Tundy then warned that \"its sound never loaded\". Sitting now works like dancing: the song waits the full sync time, then starts from your pose (or with the emote if the pose doesn\u0027t play songs)."
     }
 ]
