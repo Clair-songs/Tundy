@@ -159,8 +159,12 @@ Limits:
   loops only that, so the song plays once and then stays quiet while you keep dancing.
 - If you're still dancing when the next song is ready, the dance keeps going: Tundy puts the song on without a
   redraw, waits the sync time, then does one redraw, which restarts the dance with the new song (no bow, no new
-  emote). If you stopped dancing, the song starts with the emote as usual. Skipping a song puts silence on the song
-  slot and redraws you, which cuts the song off; if you're dancing, you keep dancing.
+  emote). If you stopped dancing, the song starts with the emote as usual. When a song ends, is skipped or can't
+  start, Tundy puts silence on the song slot and redraws you: that cuts a skipped song off, and the redraw is what
+  makes Lightless send your pairs the silence, so the old song never stays on your dance. If you're dancing, you keep
+  dancing.
+- If your sound device refuses Tundy's usual audio format, Tundy's player switches to standard 16-bit audio by
+  itself (no audible difference).
 
 ## Skipping with `!skip` and `!skipall`
 People can send `/tell <you> !skip` to skip the song that's playing. Settings → **Skipping with !skip and !skipall** →

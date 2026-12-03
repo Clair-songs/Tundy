@@ -724,18 +724,38 @@ public sealed class MusicPlayer : IDisposable
         }
 
         TaskCompletionSource done;
-        lock (playLock)
+        try
         {
-            reader = new MediaFoundationReader(track.File);
-            // Volume is applied to Tundy's own samples. WaveOutEvent.Volume would change the volume of the
-            // whole game process in Windows, which is what used to mute all in-game audio.
-            volume = new VolumeSampleProvider(reader.ToSampleProvider()) { Volume = VolumeFor(track) };
-            output = new WaveOutEvent();
-            output.Init(volume);
-            done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            output.PlaybackStopped += (_, _) => done.TrySetResult();
-            Current = track;
-            output.Play();
+            lock (playLock)
+            {
+                reader = new MediaFoundationReader(track.File);
+                // Volume is applied to Tundy's own samples. WaveOutEvent.Volume would change the volume of the
+                // whole game process in Windows, which is what used to mute all in-game audio.
+                volume = new VolumeSampleProvider(reader.ToSampleProvider()) { Volume = VolumeFor(track) };
+                output = OpenOutput(volume);
+                done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                output.PlaybackStopped += (_, _) => done.TrySetResult();
+                Current = track;
+                output.Play();
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Tundy's own player couldn't start. The song is already on your dance (when shared): take it off again,
+            // or every time you did the emote it would play, for you and your pairs, until the next song.
+            Plugin.Log.Warning(ex, $"Couldn't start \"{track.Title}\"");
+            notify($"Couldn't play \"{track.Title}\": {ex.Message}");
+            lock (playLock)
+            {
+                output?.Dispose();
+                reader?.Dispose();
+                output = null;
+                reader = null;
+                volume = null;
+                Current = null;
+            }
+            if (track.ScdPath != null) await sharer.ClearAsync(redrawCharacter: true);
+            return;
         }
 
         lock (queueLock)
@@ -766,22 +786,70 @@ public sealed class MusicPlayer : IDisposable
             });
         }
 
-        using (ct.Register(() => done.TrySetResult()))
-            await done.Task;
-
-        // Take the song off your character. On skip/stop, redraw too so the in-game copy stops. When a song simply
-        // ends there's nothing to stop (music mod songs only loop the silence at their end), so you keep dancing.
-        if (track.ScdPath != null)
-            await sharer.ClearAsync(redrawCharacter: skipRequested);
-
-        lock (playLock)
+        try
         {
-            output?.Dispose();
-            reader?.Dispose();
-            output = null;
-            reader = null;
-            volume = null;
-            Current = null;
+            using (ct.Register(() => done.TrySetResult()))
+                await done.Task;
+        }
+        finally
+        {
+            // Take the song off your character, always, and redraw: the redraw is what makes Lightless send your
+            // pairs the silence. Without it their games keep the song on your dance and play it every time you do
+            // the emote. If you're still dancing, the redraw restarts the dance with the silence (no bow).
+            if (track.ScdPath != null)
+            {
+                try { await sharer.ClearAsync(redrawCharacter: true); }
+                catch (Exception ex) { Plugin.Log.Warning(ex, "Couldn't take the song off your character"); }
+            }
+
+            lock (playLock)
+            {
+                output?.Dispose();
+                reader?.Dispose();
+                output = null;
+                reader = null;
+                volume = null;
+                Current = null;
+            }
+        }
+    }
+
+    // Set once a sound device refused 32-bit float audio: later songs go straight to 16-bit.
+    private static bool use16Bit;
+
+    /// <summary>
+    /// Opens Windows' audio output for Tundy's player. Most sound devices take 32-bit float samples; some (certain
+    /// drivers, Bluetooth headsets in call mode, some USB or surround setups) refuse them, so it falls back to 16-bit
+    /// (CD quality, more than the downloaded songs hold; Windows' mixer converts everything anyway).
+    /// </summary>
+    private static WaveOutEvent OpenOutput(ISampleProvider samples)
+    {
+        if (!use16Bit)
+        {
+            var output = new WaveOutEvent();
+            try
+            {
+                output.Init(samples);
+                return output;
+            }
+            catch (NAudio.MmException ex)
+            {
+                output.Dispose();
+                use16Bit = true;
+                Plugin.Log.Information($"The sound device refused 32-bit float audio ({ex.Result}); playing as 16-bit from now on");
+            }
+        }
+
+        var fallback = new WaveOutEvent();
+        try
+        {
+            fallback.Init(samples, convertTo16Bit: true);
+            return fallback;
+        }
+        catch
+        {
+            fallback.Dispose();
+            throw;
         }
     }
 

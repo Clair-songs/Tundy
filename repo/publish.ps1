@@ -128,7 +128,7 @@ foreach ($item in $remote.tree) {
 }
 $newTree = Invoke-Gh POST "repos/$Owner/$Repo/git/trees" @{ base_tree = $baseTree; tree = $tree }
 if ($Message -eq "") { $Message = "Tundy $($manifest.AssemblyVersion)" }
-$commit = Invoke-Gh POST "repos/$Owner/$Repo/git/commits" @{ message = $Message; tree = $newTree.sha; parents = @($head) }
+$commit = Invoke-Gh POST "repos/$Owner/$Repo/git/commits" @{ message = $Message; tree = $newTree.sha; parents = @($head); author = @{ name = $Owner; email = "359673735+Clair-songs@users.noreply.github.com" } }
 $null = Invoke-Gh PATCH "repos/$Owner/$Repo/git/refs/heads/$Branch" @{ sha = $commit.sha }
 
 Write-Host ""

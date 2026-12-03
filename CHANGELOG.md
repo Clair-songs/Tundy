@@ -2,6 +2,14 @@
 
 The newest version's notes show in Dalamud's plugin list when you update.
 
+## 0.6.7
+- Fixed: a shared song could stay on your dance and play every time you did the emote. When a song finishes, Tundy now
+  redraws your character, so Lightless tells your pairs the song is gone (if you're dancing, the dance just restarts).
+- Fixed: if Tundy's player couldn't start a song, the song was left on your dance (even after restarting the game).
+  Now it's always taken off again.
+- Sound devices that refuse Tundy's audio format (some drivers, Bluetooth headsets, USB or surround setups) now get
+  standard 16-bit audio instead of an error. You won't hear a difference.
+
 ## 0.6.6
 - The volume bar on Now playing is gone. While a shared song played, it changed the game's "Self" volume (all of
   your character's sounds), and nothing put it back afterwards. Tundy no longer changes any game sound setting.
